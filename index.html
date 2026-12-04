@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Норникель FM — Корпоративный диалог</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./radio.js" defer></script>
+  </head>
+  <body>
+    <div class="site">
+      <header class="top">
+        <div class="station">
+          <p class="station__name">Норникель FM</p>
+          <div class="radio">
+            <button class="radio__button" type="button" aria-label="Включить радио">
+              <img src="./assets/radio-play.svg" alt="">
+              <span class="radio__stop" aria-hidden="true"></span>
+            </button>
+            <audio preload="none" data-stream="https://m6m128.hostingradio.ru:8074/m6m128.mp3"></audio>
+          </div>
+        </div>
+        <img class="top__logo" src="./assets/nornickel-logo.svg" alt="Норникель">
+      </header>
+
+      <main class="event">
+        <section class="announcement" aria-labelledby="event-title">
+          <div class="hero">
+            <h1 id="event-title">Корпоративный<br>диалог</h1>
+            <img class="hero__pattern" src="./assets/hero-pattern.svg" alt="">
+          </div>
+          <div class="details">
+            <img class="details__logo" src="./assets/anniversary-logo.svg" alt="20 лет. Норникель — Норильскникельремонт">
+            <time class="event-time" datetime="2026-12-08T16:00" aria-label="8 декабря 2026 года, 16:00">
+              <span class="event-time__number">08</span>
+              <span class="event-time__calendar">
+                <span class="event-time__month">декабря</span>
+                <span class="event-time__year">2026 года</span>
+              </span>
+              <span class="event-time__divider" aria-hidden="true"><img src="./assets/date-divider.svg" alt=""></span>
+              <span class="event-time__number">16:00</span>
+            </time>
+          </div>
+        </section>
+
+        <section class="participants" aria-label="Участники и трансляция">
+          <ul class="speakers" aria-label="Участники корпоративного диалога">
+            <li class="speaker">
+              <img src="./assets/dovgal.png" width="1254" height="1254" alt="">
+              <p class="speaker__name">Виталий<br><span>Довгаль</span></p>
+              <p class="speaker__role">Генеральный директор</p>
+            </li>
+            <li class="speaker">
+              <img src="./assets/saplin.png" width="1254" height="1254" alt="">
+              <p class="speaker__name">Андрей<br><span>Саплин</span></p>
+              <p class="speaker__role">Первый зам. Ген. директора<br>Операционный директор</p>
+            </li>
+            <li class="speaker">
+              <img src="./assets/safonov.png" width="1254" height="1254" alt="">
+              <p class="speaker__name">Сергей<br><span>Сафонов</span></p>
+              <p class="speaker__role">Зам. Ген. директора<br>по экономике и финансам</p>
+            </li>
+            <li class="speaker">
+              <img src="./assets/astakhov.png" width="354" height="354" alt="">
+              <p class="speaker__name">Александр<br><span>Астахов</span></p>
+              <p class="speaker__role">Зам. Ген. директора<br>по персоналу и соц. политике</p>
+            </li>
+            <li class="speaker">
+              <img src="./assets/shcherbakov.png" width="1254" height="1254" alt="">
+              <p class="speaker__name">Станислав<br><span>Щербаков</span></p>
+              <p class="speaker__role">Зам. Ген. директора<br>по ОТиПБ</p>
+            </li>
+            <li class="speaker">
+              <img src="./assets/zhiganov.png" width="1254" height="1254" alt="">
+              <p class="speaker__name">Михаил<br><span>Жиганов</span></p>
+              <p class="speaker__role">Начальник управления по развитию<br>культуры безопасности ГО</p>
+            </li>
+            <li class="speaker speaker--host">
+              <img src="./assets/artemenko.png" width="1254" height="1254" alt="">
+              <p class="speaker__name">Виктория<br><span>Артеменко</span></p>
+              <p class="speaker__role">Психолог</p>
+            </li>
+          </ul>
+
+          <div class="codes">
+            <figure class="code">
+              <img src="./assets/questions-qr.svg" alt="QR-код для вопросов руководству">
+              <figcaption>Задайте вопрос<br>руководству</figcaption>
+            </figure>
+            <figure class="code">
+              <img src="./assets/rutube-qr.svg" alt="QR-код трансляции на Rutube">
+              <figcaption>Смотрите трансляцию<br>на Rutube</figcaption>
+            </figure>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
