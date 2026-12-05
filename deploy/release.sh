@@ -3,8 +3,10 @@ set -euo pipefail
 umask 077
 
 revision=${1:-}
-if [[ $# != 1 || ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-    echo 'Expected the approved master commit SHA.' >&2
+run_id=${2:-}
+run_attempt=${3:-}
+if [[ $# != 3 || ! "$revision" =~ ^[0-9a-f]{40}$ || ! "$run_id" =~ ^[1-9][0-9]*$ || ! "$run_attempt" =~ ^[1-9][0-9]*$ ]]; then
+    echo 'Expected an approved workflow run and master commit.' >&2
     exit 2
 fi
 
@@ -84,6 +86,8 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 fi
 [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$revision" ]]
 [[ $(git ls-remote "$repository" refs/heads/master | cut -f1) == "$revision" ]]
+
+/usr/local/sbin/nornickel-fm-poll --check "$revision" "$run_id" "$run_attempt"
 
 switch_started=true
 compose "$image" up -d --wait --wait-timeout 60
