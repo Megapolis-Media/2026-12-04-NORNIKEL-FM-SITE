@@ -256,6 +256,10 @@ img {
   left: calc(-4.3 * var(--unit));
 }
 
+.speaker picture {
+  display: block;
+}
+
 .speaker img {
   width: calc(106.822 * var(--unit));
   height: auto;
