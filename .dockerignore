@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!index.html
+!styles.css
+!radio.js
+!assets/
+!assets/**
+!deploy/
+deploy/*
+!deploy/nginx-container.conf

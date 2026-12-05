@@ -1,0 +1,42 @@
+name: Deploy Nornickel FM production
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nornickel-fm-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish Nornickel FM
+    if: github.repository == 'Megapolis-Media/2026-12-04-NORNIKEL-FM-SITE' && github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://nnr.kd.nornickel.fm
+    steps:
+      - name: Authorize server deployment
+        run: printf 'Approved master revision %s\n' "$GITHUB_SHA"
+
+      - name: Verify the served commit through public HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          site=https://nnr.kd.nornickel.fm
+          for attempt in {1..60}; do
+            actual=$(curl --fail --silent --max-time 6 "$site/healthz" || true)
+            if [[ $actual == "$GITHUB_SHA" ]]; then
+              curl --fail --silent --show-error --retry 2 --max-time 12 --output /dev/null "$site/"
+              printf 'Verified deployed revision %s\n' "$actual"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'The server did not publish the approved commit. Check the deployment service journal.' >&2
+          exit 1

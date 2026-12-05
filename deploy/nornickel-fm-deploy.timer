@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for an approved Nornickel FM deployment
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=120s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
