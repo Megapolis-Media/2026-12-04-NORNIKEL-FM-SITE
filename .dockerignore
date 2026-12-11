@@ -3,6 +3,13 @@
 !index.html
 !styles.css
 !radio.js
+!support-init.js
+!support-widget.js
+!support-colors.js
+!package.json
+!pnpm-lock.yaml
+!server/
+!server/**
 !assets/
 !assets/**
 !deploy/
