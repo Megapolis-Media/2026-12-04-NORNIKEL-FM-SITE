@@ -17,9 +17,11 @@
 }
 
 body {
+  --navy: #252d65;
+  --blue: #0080c7;
   margin: 0;
   background: #fff;
-  color: #252d65;
+  color: var(--navy);
   font: 400 1rem "Proxima Nova", sans-serif;
   font-synthesis: none;
 }
@@ -33,8 +35,6 @@ img {
 }
 
 .site {
-  --navy: #252d65;
-  --blue: #0080c7;
   --unit: calc(100cqw / 1280);
   width: 100%;
   border-block-end: 32px solid #fff;
@@ -312,6 +312,9 @@ img {
   height: auto;
   margin: 0 auto calc(6.69 * var(--unit));
 }
+
+#support { --support-accent: var(--blue); }
+#support[hidden] { display: none; }
 
 @media (max-width: 1024px) {
   .site {

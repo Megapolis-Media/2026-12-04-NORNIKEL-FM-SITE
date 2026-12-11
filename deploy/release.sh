@@ -14,6 +14,7 @@ root=/srv/nornickel-fm
 repository=https://github.com/Megapolis-Media/2026-12-04-NORNIKEL-FM-SITE.git
 source_repo=$root/source.git
 image=nornickel-fm:$revision
+support_key=$root/secrets/support-api-key
 domain=nnr.kd.nornickel.fm
 vhost=/etc/nginx/conf.d/nornickel-fm-main.conf
 static_root=/var/www/nornickel-fm/releases/a094408d540685852768444607db328b38f93b57
@@ -28,7 +29,20 @@ switch_started=false
 compose() {
     local runtime_image=$1
     shift
-    NORNICKEL_IMAGE=$runtime_image docker compose --project-directory "$root" -f "$root/compose.yaml" "$@"
+    NORNICKEL_IMAGE=$runtime_image NORNICKEL_SUPPORT_IMAGE=nornickel-fm-support:${runtime_image#*:} \
+        docker compose --project-directory "$root" -f "$root/compose.yaml" "$@"
+}
+
+start_release() {
+    local runtime_image=$1
+    if [[ -s $support_key ]] && docker image inspect "nornickel-fm-support:${runtime_image#*:}" >/dev/null 2>&1; then
+        compose "$runtime_image" --profile support up -d --wait --wait-timeout 60 web support
+    else
+        if docker container inspect nornickel-fm-support-1 >/dev/null 2>&1; then
+            compose "$runtime_image" --profile support rm --stop --force support
+        fi
+        compose "$runtime_image" up -d --wait --wait-timeout 60 web
+    fi
 }
 
 install_vhost() {
@@ -48,10 +62,9 @@ cleanup() {
     fi
     if (( status != 0 )) && [[ $switch_started == true ]]; then
         if [[ -n $previous ]]; then
-            compose "$previous" up -d --wait --wait-timeout 60 \
-                || echo 'Could not restore the previous container.' >&2
+            start_release "$previous" || echo 'Could not restore the previous containers.' >&2
         else
-            compose "$image" rm --stop --force web
+            compose "$image" --profile support rm --stop --force web support
         fi
     fi
     if [[ -n $config_temp ]]; then rm -f -- "$config_temp"; fi
@@ -79,18 +92,27 @@ if [[ -n $previous && ! $previous =~ ^nornickel-fm:[0-9a-f]{40}$ ]]; then
     exit 1
 fi
 
-if ! docker image inspect "$image" >/dev/null 2>&1; then
+support_image=nornickel-fm-support:$revision
+if ! docker image inspect "$image" >/dev/null 2>&1 || { [[ -s $support_key ]] && ! docker image inspect "$support_image" >/dev/null 2>&1; }; then
     context=$(mktemp -d "$root/.build.XXXXXX")
     git --git-dir="$source_repo" archive "$revision" | tar -x -C "$context"
-    docker build --build-arg "REVISION=$revision" --tag "$image" "$context"
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+    docker build --target web --build-arg "REVISION=$revision" --tag "$image" "$context"
 fi
 [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$revision" ]]
+if [[ -s $support_key ]]; then
+    if ! docker image inspect "$support_image" >/dev/null 2>&1; then
+        docker build --target support --build-arg "REVISION=$revision" --tag "$support_image" "$context"
+    fi
+    [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$support_image") == "$revision" ]]
+fi
 [[ $(git ls-remote "$repository" refs/heads/master | cut -f1) == "$revision" ]]
 
 /usr/local/sbin/nornickel-fm-poll --check "$revision" "$run_id" "$run_attempt"
 
 switch_started=true
-compose "$image" up -d --wait --wait-timeout 60
+start_release "$image"
 [[ $(curl --fail --silent --show-error --max-time 6 http://127.0.0.1:18183/healthz) == "$revision" ]]
 
 if ! grep -Fxq '        proxy_pass http://127.0.0.1:18183;' "$vhost"; then
@@ -113,6 +135,10 @@ done
 [[ $published == "$revision" ]]
 curl --noproxy '*' --fail --silent --show-error --max-time 8 \
     --resolve "$domain:443:192.168.0.141" --output /dev/null "https://$domain/"
+if [[ -s $support_key ]]; then
+    compose "$image" --profile support exec -T support node server/support.mjs --register
+fi
+
 marker=$(mktemp "$root/.release.XXXXXX")
 printf '%s\n' "$revision" > "$marker"
 mv -T -- "$marker" "$root/.release"
