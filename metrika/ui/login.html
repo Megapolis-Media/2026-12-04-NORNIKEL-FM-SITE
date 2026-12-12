@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход в админку · Норникель FM</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <header><a href="/">Норникель FM</a></header>
+  <main class="login">
+    <h1>Вход в админку</h1>
+    <form method="post" action="/admin/login">
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="login-error">
+      <p id="login-error" role="alert" data-error><!-- login-message --></p>
+      <button type="submit">Войти</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -29,3 +29,9 @@ revision=$(cat /srv/nornickel-fm/.release)
 NORNICKEL_IMAGE=nornickel-fm:$revision NORNICKEL_SUPPORT_IMAGE=nornickel-fm-support:$revision \
   docker compose -f /srv/nornickel-fm/compose.yaml --profile support exec -T support node server/support.mjs --register
 ```
+
+## Админка и Яндекс.Метрика
+
+Админка находится на /admin. Вход по паролю. В разделе «Яндекс.Метрика» можно указать номер вручную, импортировать штатный TXT и отдельно включить счётчик и Вебвизор. Проверка соединения работает без отправки визита. Настройки хранятся в Docker volume nornickel-fm_admin-settings.
+
+Перед первым выпуском админки установите проверенные compose.yaml и release.sh на сервере. Поместите в /srv/nornickel-fm/secrets/admin-password.hash только scrypt-хеш в формате scrypt:<16-байтовая соль hex>:<32-байтовый хеш hex>, параметры N=32768, r=8, p=3. Файл принадлежит root:1000, права 0440. На внешнем HTTPS-хосте передавайте X-Real-IP из $remote_addr. Контейнер админки доступен только через прокси сайта.

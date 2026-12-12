@@ -15,6 +15,7 @@ repository=https://github.com/Megapolis-Media/2026-12-04-NORNIKEL-FM-SITE.git
 source_repo=$root/source.git
 image=nornickel-fm:$revision
 support_key=$root/secrets/support-api-key
+admin_hash=$root/secrets/admin-password.hash
 domain=nnr.kd.nornickel.fm
 vhost=/etc/nginx/conf.d/nornickel-fm-main.conf
 static_root=/var/www/nornickel-fm/releases/a094408d540685852768444607db328b38f93b57
@@ -30,19 +31,26 @@ compose() {
     local runtime_image=$1
     shift
     NORNICKEL_IMAGE=$runtime_image NORNICKEL_SUPPORT_IMAGE=nornickel-fm-support:${runtime_image#*:} \
+        NORNICKEL_ADMIN_IMAGE=nornickel-fm-admin:${runtime_image#*:} \
         docker compose --project-directory "$root" -f "$root/compose.yaml" "$@"
 }
 
 start_release() {
     local runtime_image=$1
+    local -a profiles=() services=(web)
     if [[ -s $support_key ]] && docker image inspect "nornickel-fm-support:${runtime_image#*:}" >/dev/null 2>&1; then
-        compose "$runtime_image" --profile support up -d --wait --wait-timeout 60 web support
-    else
-        if docker container inspect nornickel-fm-support-1 >/dev/null 2>&1; then
-            compose "$runtime_image" --profile support rm --stop --force support
-        fi
-        compose "$runtime_image" up -d --wait --wait-timeout 60 web
+        profiles+=(--profile support)
+        services+=(support)
+    elif docker container inspect nornickel-fm-support-1 >/dev/null 2>&1; then
+        compose "$runtime_image" --profile support rm --stop --force support
     fi
+    if [[ -s $admin_hash ]] && docker image inspect "nornickel-fm-admin:${runtime_image#*:}" >/dev/null 2>&1; then
+        profiles+=(--profile admin)
+        services+=(admin)
+    elif docker container inspect nornickel-fm-admin-1 >/dev/null 2>&1; then
+        compose "$runtime_image" --profile admin stop admin
+    fi
+    compose "$runtime_image" "${profiles[@]}" up -d --wait --wait-timeout 60 "${services[@]}"
 }
 
 install_vhost() {
@@ -64,7 +72,7 @@ cleanup() {
         if [[ -n $previous ]]; then
             start_release "$previous" || echo 'Could not restore the previous containers.' >&2
         else
-            compose "$image" --profile support rm --stop --force web support
+            compose "$image" --profile support --profile admin rm --stop --force web support admin
         fi
     fi
     if [[ -n $config_temp ]]; then rm -f -- "$config_temp"; fi
@@ -93,7 +101,10 @@ if [[ -n $previous && ! $previous =~ ^nornickel-fm:[0-9a-f]{40}$ ]]; then
 fi
 
 support_image=nornickel-fm-support:$revision
-if ! docker image inspect "$image" >/dev/null 2>&1 || { [[ -s $support_key ]] && ! docker image inspect "$support_image" >/dev/null 2>&1; }; then
+admin_image=nornickel-fm-admin:$revision
+if ! docker image inspect "$image" >/dev/null 2>&1 ||
+   { [[ -s $support_key ]] && ! docker image inspect "$support_image" >/dev/null 2>&1; } ||
+   { [[ -s $admin_hash ]] && ! docker image inspect "$admin_image" >/dev/null 2>&1; }; then
     context=$(mktemp -d "$root/.build.XXXXXX")
     git --git-dir="$source_repo" archive "$revision" | tar -x -C "$context"
 fi
@@ -106,6 +117,12 @@ if [[ -s $support_key ]]; then
         docker build --target support --build-arg "REVISION=$revision" --tag "$support_image" "$context"
     fi
     [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$support_image") == "$revision" ]]
+fi
+if [[ -s $admin_hash ]]; then
+    if ! docker image inspect "$admin_image" >/dev/null 2>&1; then
+        docker build --target admin --build-arg "REVISION=$revision" --tag "$admin_image" "$context"
+    fi
+    [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$admin_image") == "$revision" ]]
 fi
 [[ $(git ls-remote "$repository" refs/heads/master | cut -f1) == "$revision" ]]
 
@@ -137,6 +154,12 @@ curl --noproxy '*' --fail --silent --show-error --max-time 8 \
     --resolve "$domain:443:192.168.0.141" --output /dev/null "https://$domain/"
 if [[ -s $support_key ]]; then
     compose "$image" --profile support exec -T support node server/support.mjs --register
+fi
+
+if [[ -s $admin_hash ]]; then
+    admin_page=$(curl --noproxy '*' --fail --silent --show-error --max-time 8 \
+        --resolve "$domain:443:192.168.0.141" "https://$domain/admin")
+    grep -Fq 'action="/admin/login"' <<< "$admin_page"
 fi
 
 marker=$(mktemp "$root/.release.XXXXXX")
