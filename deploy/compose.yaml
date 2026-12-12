@@ -59,3 +59,40 @@ services:
       options:
         max-size: "5m"
         max-file: "3"
+
+  admin:
+    profiles: [admin]
+    image: ${NORNICKEL_ADMIN_IMAGE:-nornickel-fm-admin:unconfigured}
+    restart: unless-stopped
+    init: true
+    environment:
+      NORNICKEL_ADMIN_ORIGIN: "https://nnr.kd.nornickel.fm"
+      NORNICKEL_ADMIN_HASH_FILE: /run/admin/password.hash
+    volumes:
+      - admin-settings:/app/data
+      - type: bind
+        source: /srv/nornickel-fm/secrets/admin-password.hash
+        target: /run/admin/password.hash
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8082/admin',{headers:{Host:'nnr.kd.nornickel.fm'}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  admin-settings:
