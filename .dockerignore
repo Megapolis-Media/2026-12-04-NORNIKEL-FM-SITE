@@ -3,6 +3,9 @@
 !index.html
 !styles.css
 !radio.js
+!metrika.js
+!metrika/
+!metrika/**
 !support-init.js
 !support-widget.js
 !support-colors.js
