@@ -83,7 +83,7 @@ services:
     cpus: 0.5
     pids_limit: 64
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8082/admin',{headers:{Host:'nnr.kd.nornickel.fm'}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "require('node:http').get('http://127.0.0.1:8082/admin',{headers:{host:'nnr.kd.nornickel.fm'}},r=>{r.resume();if(r.statusCode!==200)process.exitCode=1}).on('error',()=>{process.exitCode=1})"]
       interval: 5s
       timeout: 3s
       retries: 5
